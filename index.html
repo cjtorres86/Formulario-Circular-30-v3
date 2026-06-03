@@ -217,7 +217,8 @@ body{background:var(--bg);color:var(--text);min-height:100vh;padding:0 0 5rem;ov
 // ============================================
 // CONFIGURACIÓN GOOGLE SHEETS (URL ACTUALIZADA)
 // ============================================
-const URL_GOOGLE_SCRIPT = "https://script.google.com/macros/s/AKfycbwaOR-MQQnVz8LsDNHesxCHVCLAw-nbzZZu3KNRV33HPRuJ5IBP_54yIpdJH8g8AMIt/exec";
+// !!! REEMPLAZA ESTA URL CON LA ÚLTIMA QUE OBTUVISTE DE APPS SCRIPT !!!
+const URL_GOOGLE_SCRIPT = "https://script.google.com/macros/s/AKfycbzF6Nb_tru5v0nXLF6kvW3Vt1pYVptGHF2dd8D-SG6A_8UKRSAe8OKz7AsfesdvSpS2/exec";
 
 function showToast(message, type = 'success') {
   const toast = document.createElement('div');
@@ -228,7 +229,7 @@ function showToast(message, type = 'success') {
 }
 
 // ============================================
-// ENVÍO A GOOGLE SHEETS
+// ENVÍO A GOOGLE SHEETS (VERSIÓN CORREGIDA)
 // ============================================
 async function enviarAGoogleSheets() {
   if (!validateStep(1)) {
@@ -236,7 +237,14 @@ async function enviarAGoogleSheets() {
     return false;
   }
 
+  // Obtener los datos de las incorporaciones (AHORA CON LOGS)
   const incData = getIncData();
+  
+  // MOSTRAR EN CONSOLA PARA DEPURACIÓN (abre F12 en el navegador)
+  console.log("=== DATOS DEL FORMULARIO ===");
+  console.log("Incorporaciones encontradas:", incData.length);
+  console.log("Primera incorporación:", incData[0]);
+  console.log("Todas las incorporaciones:", incData);
   
   const datos = {
     identificacion: {
@@ -264,9 +272,7 @@ async function enviarAGoogleSheets() {
     }
   };
 
-  // Mostrar en consola para debugging
-  console.log("Enviando datos a Google Sheets:", datos);
-  console.log("Número de incorporaciones:", incData.length);
+  console.log("Datos a enviar:", datos);
 
   const btnSave = document.getElementById('btn-guardar');
   const originalText = btnSave.innerHTML;
@@ -287,7 +293,7 @@ async function enviarAGoogleSheets() {
     return true;
   } catch (error) {
     console.error('Error de conexión:', error);
-    showToast('Error al conectar con Google Sheets. Revisa la consola.', 'error');
+    showToast('Error al conectar con Google Sheets. Revisa la consola (F12).', 'error');
     return false;
   } finally {
     btnSave.disabled = false;
@@ -557,20 +563,32 @@ function fmtRut(el) {
 }
 
 function getIncData() {
-  return cardIds.map(id => ({
-    tipo_programa: document.getElementById(`c${id}_tipo_programa`)?.value || '',
-    nombres: document.getElementById(`c${id}_nombres`)?.value.trim() || '',
-    apellidos: document.getElementById(`c${id}_apellidos`)?.value.trim() || '',
-    rut: document.getElementById(`c${id}_rut`)?.value.trim() || '',
-    calidad_juridica: document.getElementById(`c${id}_calidad`)?.value || '',
-    estatuto: document.getElementById(`c${id}_estatuto`)?.value || '',
-    funcion: document.getElementById(`c${id}_funcion`)?.value || '',
-    horas_contratadas: document.getElementById(`c${id}_horas`)?.value || '',
-    inicio_contrato: document.getElementById(`c${id}_inicio`)?.value || '',
-    termino_contrato: document.getElementById(`c${id}_termino`)?.value || '',
-    justificacion_ord: document.getElementById(`c${id}_ord`)?.value || '',
-    confirmada: cardConfirmed[id] || false
-  }));
+  const result = [];
+  console.log("=== RECOLECTANDO INCORPORACIONES ===");
+  console.log("Total de tarjetas (cardIds):", cardIds);
+  
+  for (let i = 0; i < cardIds.length; i++) {
+    const id = cardIds[i];
+    const inc = {
+      tipo_programa: document.getElementById(`c${id}_tipo_programa`)?.value || '',
+      nombres: document.getElementById(`c${id}_nombres`)?.value.trim() || '',
+      apellidos: document.getElementById(`c${id}_apellidos`)?.value.trim() || '',
+      rut: document.getElementById(`c${id}_rut`)?.value.trim() || '',
+      calidad_juridica: document.getElementById(`c${id}_calidad`)?.value || '',
+      estatuto: document.getElementById(`c${id}_estatuto`)?.value || '',
+      funcion: document.getElementById(`c${id}_funcion`)?.value || '',
+      horas_contratadas: document.getElementById(`c${id}_horas`)?.value || '',
+      inicio_contrato: document.getElementById(`c${id}_inicio`)?.value || '',
+      termino_contrato: document.getElementById(`c${id}_termino`)?.value || '',
+      justificacion_ord: document.getElementById(`c${id}_ord`)?.value || '',
+      confirmada: cardConfirmed[id] || false
+    };
+    console.log(`Incorporación ${i+1}:`, inc);
+    result.push(inc);
+  }
+  
+  console.log("TOTAL DE INCORPORACIONES RECOLECTADAS:", result.length);
+  return result;
 }
 
 // ============================================
