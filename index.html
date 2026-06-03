@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Formulario Circular 30 - Google Sheets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --navy:#1B3A6B;--navy2:#2E6AB4;--navy-lt:#E6F1FB;
+  --teal:#0F6E56;--teal-lt:#D0EDE9;
+  --amber:#854F0B;--amber-lt:#FEF3C7;
+  --purple:#534AB7;--purple-lt:#EDE9FE;
+  --red:#B91C1C;--red-lt:#FEE2E2;
+  --green:#059669;--green-lt:#D1FAE5;
+  --bg:#F0F4F8;--surface:#fff;
+  --text:#1E293B;--muted:#64748B;--border:#CBD5E1;
+  --radius:10px;--radius-sm:6px;
+  font-family:'DM Sans',sans-serif;
+  --scale-factor:1;
+  --base-font-size:16px;
+  --container-max-width:1400px;
+  --container-padding:2rem;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);min-height:100vh;padding:0 0 5rem;overflow-x:hidden;font-size:var(--base-font-size)}
+.banner{background:var(--navy);width:100%}
+.banner-inner{max-width:var(--container-max-width);margin:0 auto;padding:1.5rem var(--container-padding) 1.25rem;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem}
+.banner h1{font-size:calc(1.25rem * var(--scale-factor));font-weight:600;color:#fff}
+.banner p{font-size:calc(0.78rem * var(--scale-factor));color:#93C5FD}
+.banner-meta .date{font-family:'DM Mono',monospace;font-size:calc(0.72rem * var(--scale-factor));color:#93C5FD;background:rgba(255,255,255,.08);padding:calc(0.3rem * var(--scale-factor)) calc(0.7rem * var(--scale-factor));border-radius:var(--radius-sm)}
+.stepper-wrap{background:var(--navy);border-bottom:1px solid rgba(255,255,255,.1);overflow-x:auto}
+.stepper{max-width:var(--container-max-width);margin:0 auto;display:flex;padding:0 var(--container-padding);min-width:500px}
+.s-item{flex:1;padding:calc(0.8rem * var(--scale-factor)) calc(0.5rem * var(--scale-factor)) calc(0.65rem * var(--scale-factor));display:flex;align-items:center;gap:calc(0.5rem * var(--scale-factor));cursor:pointer;border-bottom:3px solid transparent;opacity:.5}
+.s-item.active{border-bottom-color:#93C5FD;opacity:1}
+.s-item.done{border-bottom-color:var(--teal);opacity:.85}
+.s-dot{width:calc(22px * var(--scale-factor));height:calc(22px * var(--scale-factor));border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:calc(0.7rem * var(--scale-factor));font-weight:600;color:#fff;flex-shrink:0}
+.s-label{font-size:calc(0.7rem * var(--scale-factor));color:#E2E8F0;font-weight:500;white-space:nowrap}
+.page-body{max-width:var(--container-max-width);margin:0 auto;padding:1.75rem var(--container-padding) 0;display:grid;grid-template-columns:1fr minmax(250px,300px);gap:1.5rem}
+.panel{display:none}.panel.active{display:block}
+.section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:calc(1.1rem * var(--scale-factor))}
+.section-head{padding:calc(0.8rem * var(--scale-factor)) calc(1.1rem * var(--scale-factor));display:flex;align-items:center;gap:calc(0.55rem * var(--scale-factor));border-bottom:1px solid var(--border)}
+.section-head.blue{background:var(--navy-lt)}.section-head.teal{background:var(--teal-lt)}
+.section-head .icon{font-size:calc(0.95rem * var(--scale-factor))}
+.section-head h2{font-size:calc(0.82rem * var(--scale-factor));font-weight:600;color:var(--text)}
+.section-body{padding:calc(1.1rem * var(--scale-factor))}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:calc(0.85rem * var(--scale-factor))}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:calc(0.85rem * var(--scale-factor))}
+.field{display:flex;flex-direction:column;gap:calc(0.28rem * var(--scale-factor))}
+.field label{font-size:calc(0.72rem * var(--scale-factor));font-weight:500;color:var(--muted)}
+.field label .req{color:#E24B4A}
+.field input,.field select,.field textarea{font-family:'DM Sans',sans-serif;font-size:calc(0.83rem * var(--scale-factor));border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:calc(0.5rem * var(--scale-factor)) calc(0.7rem * var(--scale-factor));background:#fff;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--navy2);box-shadow:0 0 0 3px rgba(46,106,180,.13)}
+.field textarea{resize:vertical;min-height:calc(90px * var(--scale-factor))}
+.hint{font-size:calc(0.68rem * var(--scale-factor));color:var(--muted)}
+.field-fixed input{background:#F1F5F9;color:var(--muted);border-color:#E2E8F0;cursor:not-allowed}
+.sep{height:1px;background:var(--border);margin:calc(0.9rem * var(--scale-factor)) 0}
+.inc-card{background:#fff;border:1.5px solid var(--border);border-radius:10px;margin-bottom:calc(1rem * var(--scale-factor))}
+.inc-card.confirmed{border-color:var(--green);background:#F8FFF9}
+.inc-card-header{display:flex;align-items:center;justify-content:space-between;padding:calc(0.65rem * var(--scale-factor)) calc(1rem * var(--scale-factor));background:var(--navy-lt);border-bottom:1px solid #BFDBFE;border-radius:9px 9px 0 0;flex-wrap:wrap;gap:0.5rem}
+.inc-card-num{font-family:'DM Mono',monospace;font-size:calc(0.7rem * var(--scale-factor));font-weight:700;color:var(--navy);background:#fff;border:1px solid #BFDBFE;border-radius:99px;padding:calc(0.15rem * var(--scale-factor)) calc(0.6rem * var(--scale-factor));min-width:28px;text-align:center}
+.inc-card-label{font-size:calc(0.75rem * var(--scale-factor));font-weight:600;color:var(--navy);flex:1}
+.card-buttons{display:flex;gap:calc(0.5rem * var(--scale-factor))}
+.btn-confirm-card{font-size:calc(0.72rem * var(--scale-factor));padding:calc(0.3rem * var(--scale-factor)) calc(0.7rem * var(--scale-factor));border-radius:var(--radius-sm);cursor:pointer;background:#ECFDF5;color:var(--green);border:1px solid #A7F3D0}
+.btn-del-card{font-size:calc(0.72rem * var(--scale-factor));padding:calc(0.3rem * var(--scale-factor)) calc(0.7rem * var(--scale-factor));border-radius:var(--radius-sm);cursor:pointer;background:#FFF5F5;color:var(--red);border:1px solid #FECACA}
+.inc-card-body{padding:calc(1rem * var(--scale-factor))}
+.btn-row{display:flex;gap:calc(0.65rem * var(--scale-factor));margin-top:calc(0.25rem * var(--scale-factor));flex-wrap:wrap}
+.btn-add{font-size:calc(0.78rem * var(--scale-factor));font-weight:600;padding:calc(0.5rem * var(--scale-factor)) calc(1.1rem * var(--scale-factor));border-radius:var(--radius-sm);cursor:pointer;background:var(--navy);color:#fff;border:none}
+.btn-remove-last{font-size:calc(0.78rem * var(--scale-factor));font-weight:500;padding:calc(0.5rem * var(--scale-factor)) calc(1.1rem * var(--scale-factor));border-radius:var(--radius-sm);cursor:pointer;background:#fff;color:var(--red);border:1.5px solid #FECACA}
+.btn-remove-last:disabled{opacity:.35;cursor:not-allowed}
+.empty-state-card{text-align:center;padding:calc(2.5rem * var(--scale-factor)) calc(1rem * var(--scale-factor));color:var(--muted);background:#fff;border:1.5px dashed var(--border);border-radius:10px}
+.empty-icon{font-size:calc(2rem * var(--scale-factor));opacity:.35;display:block}
+.inc-counter-bar{display:flex;align-items:center;gap:calc(0.6rem * var(--scale-factor));background:var(--teal-lt);border:1px solid #6EE7B7;border-radius:var(--radius-sm);padding:calc(0.45rem * var(--scale-factor)) calc(0.85rem * var(--scale-factor));font-size:calc(0.75rem * var(--scale-factor));color:#065F46}
+.help-panel{position:sticky;top:1.5rem;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.help-header{background:var(--navy);padding:calc(0.75rem * var(--scale-factor)) calc(1rem * var(--scale-factor));display:flex;align-items:center;gap:calc(0.5rem * var(--scale-factor))}
+.help-header h3{font-size:calc(0.8rem * var(--scale-factor));font-weight:600;color:#fff}
+.help-body{padding:calc(1rem * var(--scale-factor))}
+.help-idle{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(2rem * var(--scale-factor)) calc(1rem * var(--scale-factor));text-align:center;color:var(--muted)}
+.help-idle .idle-icon{font-size:calc(2rem * var(--scale-factor));opacity:.4}
+.report-container{background:var(--surface);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,0.08);overflow:hidden;margin-bottom:1.5rem}
+.report-header{background:linear-gradient(135deg,#0F1E3D 0%,#1B3A6B 100%);padding:calc(1.5rem * var(--scale-factor)) calc(2rem * var(--scale-factor));position:relative}
+.report-header h2{color:#fff;font-size:calc(1.25rem * var(--scale-factor));font-weight:600}
+.report-header p{color:#93C5FD;font-size:calc(0.75rem * var(--scale-factor))}
+.report-badge{position:absolute;top:calc(1rem * var(--scale-factor));right:calc(1.5rem * var(--scale-factor));background:rgba(255,255,255,0.1);border-radius:20px;padding:calc(0.25rem * var(--scale-factor)) calc(0.75rem * var(--scale-factor));font-size:calc(0.65rem * var(--scale-factor));color:#93C5FD;font-family:'DM Mono',monospace}
+.report-section{padding:calc(1.25rem * var(--scale-factor)) calc(1.5rem * var(--scale-factor));border-bottom:1px solid var(--border)}
+.report-section-title{display:flex;align-items:center;gap:calc(0.5rem * var(--scale-factor));margin-bottom:calc(1rem * var(--scale-factor));border-bottom:2px solid var(--navy-lt);padding-bottom:calc(0.5rem * var(--scale-factor))}
+.report-section-title h3{font-size:calc(0.9rem * var(--scale-factor));font-weight:600;color:var(--navy);text-transform:uppercase}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:calc(1rem * var(--scale-factor))}
+.info-item{background:#F8FAFF;border-radius:10px;padding:calc(0.75rem * var(--scale-factor)) calc(1rem * var(--scale-factor));border-left:3px solid var(--navy)}
+.info-label{font-size:calc(0.65rem * var(--scale-factor));font-weight:600;text-transform:uppercase;color:var(--muted)}
+.info-value{font-size:calc(0.85rem * var(--scale-factor));font-weight:500;color:var(--text)}
+.dotacion-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:calc(0.75rem * var(--scale-factor))}
+.stat-card{background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:calc(0.75rem * var(--scale-factor));text-align:center}
+.stat-number{font-size:calc(1.4rem * var(--scale-factor));font-weight:700;color:var(--navy)}
+.stat-label{font-size:calc(0.65rem * var(--scale-factor));color:var(--muted)}
+.ajuste-box{background:#FFF8EB;border:1px solid #FDE68A;border-radius:12px;padding:calc(1rem * var(--scale-factor))}
+.ajuste-text{font-size:calc(0.8rem * var(--scale-factor));line-height:1.6}
+.incorporaciones-table{width:100%;border-collapse:collapse;font-size:calc(0.7rem * var(--scale-factor))}
+.incorporaciones-table th{background:var(--navy-lt);padding:calc(0.5rem * var(--scale-factor));text-align:left;font-weight:600;color:var(--navy)}
+.incorporaciones-table td{padding:calc(0.5rem * var(--scale-factor));border-bottom:1px solid var(--border)}
+.table-wrapper{overflow-x:auto;border-radius:12px;border:1px solid var(--border)}
+.report-footer{background:var(--bg);padding:calc(1rem * var(--scale-factor)) calc(1.5rem * var(--scale-factor));display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.report-footer .stamp{font-family:'DM Mono',monospace;font-size:calc(0.65rem * var(--scale-factor));color:var(--muted)}
+.toast-notification{position:fixed;bottom:20px;right:20px;padding:12px 20px;border-radius:8px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:10000;animation:slideIn 0.3s ease}
+.toast-notification.error{background:#fee2e2;color:#b91c1c}
+.toast-notification.success{background:#d1fae5;color:#065f46}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.footer-nav{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border);padding:calc(0.9rem * var(--scale-factor)) calc(2rem * var(--scale-factor));z-index:50}
+.footer-inner{max-width:var(--container-max-width);margin:0 auto;display:flex;justify-content:space-between;align-items:center}
+.prog-wrap{flex:1;margin:0 calc(1.5rem * var(--scale-factor))}
+.prog-bar{background:var(--border);border-radius:99px;height:4px;overflow:hidden}
+.prog-fill{height:100%;background:var(--navy);border-radius:99px}
+.prog-txt{font-size:calc(0.7rem * var(--scale-factor));color:var(--muted);text-align:center;margin-top:calc(0.25rem * var(--scale-factor))}
+.btn{font-size:calc(0.8rem * var(--scale-factor));font-weight:500;padding:calc(0.55rem * var(--scale-factor)) calc(1.15rem * var(--scale-factor));border-radius:var(--radius-sm);cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn-primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn-save{background:var(--teal);color:#fff;border:none;padding:calc(0.65rem * var(--scale-factor)) calc(1.4rem * var(--scale-factor));font-size:calc(0.85rem * var(--scale-factor));border-radius:var(--radius-sm);cursor:pointer;font-weight:500}
+.btn-save:disabled{opacity:0.6;cursor:not-allowed}
+.btn-cert{background:linear-gradient(135deg,#1B3A6B,#2E6AB4);color:#fff;border:none;padding:calc(0.65rem * var(--scale-factor)) calc(1.4rem * var(--scale-factor));font-size:calc(0.85rem * var(--scale-factor));border-radius:var(--radius-sm);cursor:pointer;font-weight:500}
+.btn-cert:disabled{opacity:0.5;cursor:not-allowed;background:#94A3B8}
+@media(max-width:1000px){.page-body{grid-template-columns:1fr}.help-panel{position:relative;top:0}}
+@media(max-width:700px){.g3{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <div class="banner-inner">
+    <div><h1>Formulario Circular 30</h1><p>Dotación Efectiva y Nuevas Incorporaciones — Google Sheets</p></div>
+    <div class="banner-meta"><div class="date" id="today-date"></div></div>
+  </div>
+  <div class="stepper-wrap">
+    <div class="stepper">
+      <div class="s-item active" id="s1" onclick="goTo(1)"><div class="s-dot" id="sd1">1</div><div class="s-label">Identificación</div></div>
+      <div class="s-item" id="s2" onclick="goTo(2)"><div class="s-dot" id="sd2">2</div><div class="s-label">Nuevas incorporaciones</div></div>
+      <div class="s-item" id="s3" onclick="goTo(3)"><div class="s-dot" id="sd3">3</div><div class="s-label">Dotación Efectiva</div></div>
+      <div class="s-item" id="s4" onclick="goTo(4)"><div class="s-dot" id="sd4">📄</div><div class="s-label">Resumen Legal</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+<div class="form-area">
+
+<div class="panel active" id="panel1">
+  <div class="section">
+    <div class="section-head blue"><span class="icon">🏛️</span><h2>Identificación del servicio</h2></div>
+    <div class="section-body">
+      <div class="g3" style="margin-bottom:.85rem">
+        <div class="field field-fixed"><label>Ministerio</label><input type="text" id="ministerio" value="Ministerio de Educación" readonly/></div>
+        <div class="field field-fixed"><label>Subsecretaría</label><input type="text" id="subsecretaria" value="Subsecretaría de Educación" readonly/></div>
+        <div class="field"><label>SLEP<span class="req">*</span></label><select id="slep" data-tip="slep"><option value="">Seleccionar SLEP...</option><option>SLEP Barrancas</option><option>SLEP Puerto Cordillera</option><option>SLEP Huasco</option><option>SLEP Costa Araucanía</option><option>SLEP Chinchorro</option><option>SLEP Gabriela Mistral</option><option>SLEP Andalién Sur</option><option>SLEP Atacama</option><option>SLEP Valparaíso</option><option>SLEP Colchagua</option><option>SLEP Llanquihue</option><option>SLEP Iquique</option><option>SLEP Licancabur</option><option>SLEP Maule Costa</option><option>SLEP Punilla Cordillera</option><option>SLEP Aysén</option><option>SLEP Magallanes</option><option>SLEP Tamarugal</option><option>SLEP del Elqui</option><option>SLEP Costa Central</option><option>SLEP Marga Marga</option><option>SLEP Los Libertadores</option><option>SLEP Santa Rosa</option><option>SLEP Santa Corina</option><option>SLEP Del Pino</option><option>SLEP Andalién Costa</option><option>SLEP Valdivia</option><option>SLEP Antofagasta</option><option>SLEP Aconcagua</option><option>SLEP Los Andes</option><option>SLEP Petorca</option><option>SLEP Los Parques</option><option>SLEP Santiago Centro</option><option>SLEP Los Álamos</option><option>SLEP Valle Cachapoal</option><option>SLEP Puelche</option><option>SLEP Valle Diguillín</option><option>SLEP Chiloé</option></select></div>
+      </div>
+      <div class="g3">
+        <div class="field"><label>Nombre del responsable<span class="req">*</span></label><input type="text" id="responsable" data-tip="responsable" placeholder="Nombre completo"/></div>
+        <div class="field"><label>Email del responsable<span class="req">*</span></label><input type="email" id="resp-email" data-tip="email" placeholder="correo@slep.cl"/></div>
+        <div class="field"><label>Fecha de reporte<span class="req">*</span></label><input type="date" id="fecha-reporte" data-tip="fecha"/></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="panel2">
+  <div class="section">
+    <div class="section-head blue"><span class="icon">👥</span><h2>Nuevas incorporaciones</h2></div>
+    <div class="section-body">
+      <p style="font-size:calc(0.78rem * var(--scale-factor));color:var(--muted);margin-bottom:calc(1.1rem * var(--scale-factor))">Registre cada nueva incorporación. Use <strong>✓ Confirmar</strong> para validar los datos.</p>
+      <div id="inc-cards"><div class="empty-state-card" id="empty-card"><span class="empty-icon">📋</span>No hay incorporaciones registradas aún.<br>Haga clic en <strong>+ Agregar incorporación</strong> para comenzar.</div></div>
+      <div class="btn-row"><button class="btn-add" onclick="addCard()">＋ Agregar incorporación</button><button class="btn-remove-last" id="btn-remove-last" onclick="removeLastCard()" disabled>✕ Quitar último</button></div>
+      <div class="inc-counter-bar" id="inc-counter" style="display:none; margin-top:0.5rem">✓ <strong id="inc-count">0</strong> incorporación(es) registrada(s)</div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="panel3">
+  <div class="section">
+    <div class="section-head teal"><span class="icon">📊</span><h2>Dotación Efectiva</h2></div>
+    <div class="section-body">
+      <div class="g3" style="margin-bottom:1rem">
+        <div class="field"><label>1 — N° Horas Profesionales de la Educación<br><em style="font-weight:400;font-size:calc(0.68rem * var(--scale-factor))">Ley N°19.070</em><span class="req">*</span></label><input type="number" min="0" id="horas_profesionales" data-tip="dot1" placeholder="0"/></div>
+        <div class="field"><label>2 — N° Asistentes de la Educación<span class="req">*</span></label><input type="number" min="0" id="asistentes_educacion" data-tip="dot2" placeholder="0"/></div>
+        <div class="field"><label>3 — N° Educadoras de Párvulos<span class="req">*</span></label><input type="number" min="0" id="educadoras_parvulos" data-tip="dot3" placeholder="0"/></div>
+      </div>
+      <div class="g3" style="margin-bottom:1rem">
+        <div class="field"><label>4 — N° Técnicos en Educación Parvularia<span class="req">*</span></label><input type="number" min="0" id="tecnicos_parvularia" data-tip="dot4" placeholder="0"/></div>
+        <div class="field"><label>5 — N° Otros Asistentes de la Educación<span class="req">*</span></label><input type="number" min="0" id="otros_asistentes" data-tip="dot5" placeholder="0"/></div>
+      </div>
+      <div class="sep"></div>
+      <div class="field"><label>6 — Medidas de Ajustes</label><textarea id="medidas_ajustes" data-tip="dot6" placeholder="Describa las medidas de ajustes adoptadas..." style="min-height:130px"></textarea></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="panel4">
+  <div class="report-container" id="resumen-legal"><div style="text-align:center;padding:3rem;color:var(--muted);"><span style="font-size:2rem;">📄</span><p style="margin-top:1rem">Cargando resumen legal...</p></div></div>
+  <div style="display:flex;justify-content:flex-end;gap:1rem;margin-top:1rem;"><button class="btn-save" id="btn-guardar" onclick="guardarTodo()">💾 Guardar todo en Google Sheets</button><button class="btn-cert" id="btn-certificado" onclick="generarPDF()" disabled>📄 Certificado de envío</button></div>
+</div>
+
+</div>
+
+<div class="help-panel" id="help-panel">
+  <div class="help-header"><span style="font-size:1rem">💡</span><h3 style="margin-left:.5rem">Descripción del campo</h3></div>
+  <div class="help-body"><div class="help-idle" id="help-idle"><div class="idle-icon">👆</div><p>Haz clic en cualquier campo para ver su descripción.</p></div><div class="help-active" id="help-active" style="display:none"><div class="campo-badge" id="help-badge">Campo</div><div class="campo-title" id="help-title"></div><div class="campo-desc" id="help-desc"></div><div class="campo-note" id="help-note" style="display:none"></div><div class="campo-example" id="help-example" style="display:none"></div></div></div>
+</div>
+
+</div>
+
+<div class="footer-nav">
+  <div class="footer-inner"><button class="btn" id="btn-back" onclick="navigate(-1)" disabled>← Anterior</button><div class="prog-wrap"><div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:25%"></div></div><div class="prog-txt" id="prog-txt">Paso 1 de 4</div></div><button class="btn btn-primary" id="btn-next" onclick="navigate(1)">Siguiente →</button></div>
+</div>
+
+<script>
+// ============================================
+// CONFIGURACIÓN GOOGLE SHEETS (URL ACTUALIZADA)
+// ============================================
+const URL_GOOGLE_SCRIPT = "https://script.google.com/macros/s/AKfycbzF6Nb_tru5v0nXLF6kvW3Vt1pYVptGHF2dd8D-SG6A_8UKRSAe8OKz7AsfesdvSpS2/exec";
+
+function showToast(message, type = 'success') {
+  const toast = document.createElement('div');
+  toast.className = `toast-notification ${type}`;
+  toast.innerHTML = type === 'success' ? '✓ ' + message : (type === 'info' ? 'ℹ️ ' + message : '⚠️ ' + message);
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 5000);
+}
+
+// ============================================
+// ENVÍO A GOOGLE SHEETS
+// ============================================
+async function enviarAGoogleSheets() {
+  if (!validateStep(1)) {
+    showToast('Complete los campos obligatorios del Paso 1 (SLEP, responsable y email)', 'error');
+    return false;
+  }
+
+  const incData = getIncData();
+  
+  const datos = {
+    identificacion: {
+      ministerio: document.getElementById('ministerio')?.value || '',
+      subsecretaria: document.getElementById('subsecretaria')?.value || '',
+      slep: document.getElementById('slep')?.value || '',
+      responsable: document.getElementById('responsable')?.value || '',
+      email_responsable: document.getElementById('resp-email')?.value || '',
+      fecha_reporte: document.getElementById('fecha-reporte')?.value || ''
+    },
+    dotacion_efectiva: {
+      horas_profesionales: document.getElementById('horas_profesionales')?.value || '0',
+      asistentes_educacion: document.getElementById('asistentes_educacion')?.value || '0',
+      educadoras_parvulos: document.getElementById('educadoras_parvulos')?.value || '0',
+      tecnicos_parvularia: document.getElementById('tecnicos_parvularia')?.value || '0',
+      otros_asistentes: document.getElementById('otros_asistentes')?.value || '0',
+      medidas_ajustes: document.getElementById('medidas_ajustes')?.value || ''
+    },
+    nuevas_incorporaciones: incData,
+    metadata: {
+      fecha_envio: new Date().toISOString(),
+      total_incorporaciones: cardIds.length,
+      confirmadas: cardIds.filter(id => cardConfirmed[id]).length,
+      pendientes: cardIds.length - cardIds.filter(id => cardConfirmed[id]).length
+    }
+  };
+
+  // Mostrar en consola para debugging
+  console.log("Enviando datos a Google Sheets:", datos);
+  console.log("Número de incorporaciones:", incData.length);
+
+  const btnSave = document.getElementById('btn-guardar');
+  const originalText = btnSave.innerHTML;
+  btnSave.disabled = true;
+  btnSave.innerHTML = '⏳ Guardando...';
+
+  try {
+    const response = await fetch(URL_GOOGLE_SCRIPT, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos)
+    });
+    
+    showToast(`✅ Datos guardados correctamente. ${incData.length} incorporaciones enviadas.`, 'success');
+    document.getElementById('btn-certificado').disabled = false;
+    localStorage.setItem('circular30_datos_guardados', 'true');
+    return true;
+  } catch (error) {
+    console.error('Error de conexión:', error);
+    showToast('Error al conectar con Google Sheets. Revisa la consola.', 'error');
+    return false;
+  } finally {
+    btnSave.disabled = false;
+    btnSave.innerHTML = originalText;
+  }
+}
+
+async function guardarTodo() {
+  const success = await enviarAGoogleSheets();
+  if (success && current === 4) updateResumenLegal();
+}
+
+// ============================================
+// ESCALADO 4K
+// ============================================
+function adjustScaleForResolution() {
+  const screenWidth = window.screen.width;
+  let scaleFactor = 1;
+  if (screenWidth > 2500) scaleFactor = Math.min(screenWidth / 1920, 2.2);
+  else if (screenWidth > 1920) scaleFactor = screenWidth / 1920;
+  else if (screenWidth < 1366) scaleFactor = screenWidth / 1920;
+  scaleFactor = Math.min(Math.max(scaleFactor, 0.7), 2.2);
+  document.documentElement.style.setProperty('--scale-factor', scaleFactor);
+  let maxWidth = scaleFactor > 1.2 ? 1600 : 1400;
+  document.documentElement.style.setProperty('--container-max-width', maxWidth + 'px');
+}
+window.addEventListener('load', adjustScaleForResolution);
+window.addEventListener('resize', () => setTimeout(adjustScaleForResolution, 100));
+
+// ============================================
+// HELP TIPS
+// ============================================
+const TIPS = {
+  slep: { badge:'Paso 1', title:'SLEP', desc:'Seleccione el Servicio Local de Educación Pública.' },
+  responsable: { badge:'Paso 1', title:'Responsable', desc:'Nombre completo del responsable del reporte.' },
+  email: { badge:'Paso 1', title:'Email', desc:'Correo electrónico institucional.' },
+  fecha: { badge:'Paso 1', title:'Fecha', desc:'Fecha del reporte.' },
+  inc_tipo_programa: { badge:'Paso 2', title:'Tipo de Programa', desc:'Programa 01 o Programa 02' },
+  inc_nombres: { badge:'Paso 2', title:'Nombres', desc:'Nombres propios.' },
+  inc_apellidos: { badge:'Paso 2', title:'Apellidos', desc:'Apellido paterno y materno.' },
+  inc_rut: { badge:'Paso 2', title:'RUT', desc:'Formato: 12.345.678-9' },
+  inc_calidad: { badge:'Paso 2', title:'Calidad jurídica', desc:'Depende del Tipo de Programa y Estatuto.' },
+  inc_estatuto: { badge:'Paso 2', title:'Estatuto', desc:'Depende del Tipo de Programa.' },
+  inc_funcion: { badge:'Paso 2', title:'Función', desc:'Cargo desempeñado.' },
+  inc_ord: { badge:'Paso 2', title:'Justificación ORD 2938', desc:'Justificación según Ordinario 2938.' },
+  inc_horas: { badge:'Paso 2', title:'Horas', desc:'Horas semanales contratadas.' },
+  inc_inicio: { badge:'Paso 2', title:'Inicio', desc:'Fecha de inicio de funciones.' },
+  inc_termino: { badge:'Paso 2', title:'Término', desc:'Fecha de término (opcional).' },
+  dot1: { badge:'Paso 3', title:'Horas Profesionales', desc:'Total de horas cronológicas semanales.' },
+  dot2: { badge:'Paso 3', title:'Asistentes', desc:'Número de Asistentes de la Educación.' },
+  dot3: { badge:'Paso 3', title:'Educadoras', desc:'Número de Educadoras de Párvulos.' },
+  dot4: { badge:'Paso 3', title:'Técnicos', desc:'Número de Técnicos en Educación Parvularia.' },
+  dot5: { badge:'Paso 3', title:'Otros Asistentes', desc:'Otros asistentes de la educación.' },
+  dot6: { badge:'Paso 3', title:'Medidas de Ajustes', desc:'Describa las medidas implementadas.' }
+};
+
+function showTip(key) {
+  const t = TIPS[key];
+  if (!t) return;
+  document.getElementById('help-idle').style.display = 'none';
+  const ha = document.getElementById('help-active');
+  ha.style.display = 'block';
+  document.getElementById('help-badge').textContent = t.badge;
+  document.getElementById('help-title').textContent = t.title;
+  document.getElementById('help-desc').innerHTML = t.desc;
+  document.getElementById('help-note').style.display = 'none';
+  document.getElementById('help-example').style.display = 'none';
+}
+
+document.querySelectorAll('[data-tip]').forEach(el => {
+  el.addEventListener('focus', () => showTip(el.getAttribute('data-tip')));
+  el.addEventListener('click', () => showTip(el.getAttribute('data-tip')));
+});
+
+// ============================================
+// STEPPER
+// ============================================
+let current = 1;
+const TOTAL = 4;
+
+document.getElementById('today-date').textContent = new Date().toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric' });
+document.getElementById('fecha-reporte').value = new Date().toISOString().split('T')[0];
+
+function checkSavedStatus() {
+  if (localStorage.getItem('circular30_datos_guardados') === 'true')
+    document.getElementById('btn-certificado').disabled = false;
+}
+checkSavedStatus();
+
+function goTo(n) { navigate(n - current); }
+
+function navigate(dir) {
+  const prev = current;
+  let next = current + dir;
+  if (dir === 1 && next <= TOTAL && !validateStep(current)) {
+    showToast('⚠️ Complete los campos obligatorios antes de continuar.', 'error');
+    return;
+  }
+  current = Math.max(1, Math.min(TOTAL, next));
+  if (current === prev) return;
+  document.getElementById('panel' + prev).classList.remove('active');
+  document.getElementById('panel' + current).classList.add('active');
+  if (current === TOTAL) updateResumenLegal();
+  updateStepper();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('help-idle').style.display = '';
+  document.getElementById('help-active').style.display = 'none';
+}
+
+function validateStep(step) {
+  if (step === 1) {
+    return document.getElementById('slep').value &&
+      document.getElementById('responsable').value.trim() &&
+      document.getElementById('resp-email').value.trim();
+  }
+  return true;
+}
+
+function updateStepper() {
+  for (let i = 1; i <= TOTAL; i++) {
+    const si = document.getElementById('s' + i), sd = document.getElementById('sd' + i);
+    si.className = 's-item' + (i === current ? ' active' : i < current ? ' done' : '');
+    if (i < TOTAL) sd.textContent = i < current ? '✓' : i;
+    if (i === 4) sd.textContent = '📄';
+  }
+  const pct = Math.round(current / TOTAL * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-txt').textContent = 'Paso ' + current + ' de ' + TOTAL;
+  document.getElementById('btn-back').disabled = (current === 1);
+  const nb = document.getElementById('btn-next');
+  nb.style.display = (current === TOTAL) ? 'none' : '';
+}
+
+// ============================================
+// TARJETAS DE INCORPORACIÓN
+// ============================================
+let cardCount = 0;
+const cardIds = [];
+const cardConfirmed = {};
+
+const CALIDAD_PROG01 = ['Titular', 'Contrata', 'honorarios'];
+const ESTATUTO_PROG01 = ['Estatuto Administrativo Ley 18.834'];
+const CALIDAD_PROG02_DOCENTES = ['Titular', 'contrata'];
+const CALIDAD_PROG02_AAEE = ['Indefinido', 'plazo fijo'];
+const ESTATUTO_PROG02 = ['Docentes Ley N°19.070', 'AA.EE Ley N°21.109'];
+const FUNCIONES = ['ADMINISTRATIVA','AULA','AUXILIAR','AUXILIAR DE SERVICIOS MENORES','DIRECTIVA','EDUCADORA DE PÁRVULOS','INSPECTORIA','ORIENTACIÓN','OTRAS FUNCIONES','OTROS ASISTENTES DE LA EDUCACIÓN','PROFESIONAL','TÉCNICA','TÉCNICO EN PÁRVULOS','UTP'];
+const TIPO_PROGRAMA = ['Programa 01', 'Programa 02'];
+const JUSTIFICACION_ORD = [
+  'Asegurar la continuidad de los procesos educativos en establecimientos que lo requieran excepcionalmente.',
+  'Garantizar el cumplimiento de la normativa educacional específica en los establecimientos educacionales, jardines infantiles y salas cunas.',
+  'Atender el incremento de la matrícula de estudiantes, cuando ello requiera el aumento de la dotación de docentes, asistentes de la educación u otros.'
+];
+
+function selOpts(arr) { return arr.map(o => `<option value="${o}">${o}</option>`).join(''); }
+
+function updateEstatutoAndCalidad(cardId) {
+  const tipo = document.getElementById(`c${cardId}_tipo_programa`)?.value;
+  const estSelect = document.getElementById(`c${cardId}_estatuto`);
+  const calSelect = document.getElementById(`c${cardId}_calidad`);
+  if (!estSelect || !calSelect) return;
+  if (tipo === 'Programa 01') {
+    estSelect.innerHTML = selOpts(ESTATUTO_PROG01);
+    calSelect.innerHTML = '<option value="">Seleccionar…</option>' + selOpts(CALIDAD_PROG01);
+  } else if (tipo === 'Programa 02') {
+    estSelect.innerHTML = '<option value="">Seleccionar…</option>' + selOpts(ESTATUTO_PROG02);
+    updateCalidadByEstatuto(cardId);
+  } else {
+    estSelect.innerHTML = '<option value="">Seleccionar…</option>';
+    calSelect.innerHTML = '<option value="">Seleccionar…</option>';
+  }
+}
+
+function updateCalidadByEstatuto(cardId) {
+  const tipo = document.getElementById(`c${cardId}_tipo_programa`)?.value;
+  const estatuto = document.getElementById(`c${cardId}_estatuto`)?.value;
+  const calSelect = document.getElementById(`c${cardId}_calidad`);
+  if (!calSelect) return;
+  if (tipo === 'Programa 01') {
+    calSelect.innerHTML = '<option value="">Seleccionar…</option>' + selOpts(CALIDAD_PROG01);
+  } else if (tipo === 'Programa 02') {
+    if (estatuto === 'Docentes Ley N°19.070') calSelect.innerHTML = '<option value="">Seleccionar…</option>' + selOpts(CALIDAD_PROG02_DOCENTES);
+    else if (estatuto === 'AA.EE Ley N°21.109') calSelect.innerHTML = '<option value="">Seleccionar…</option>' + selOpts(CALIDAD_PROG02_AAEE);
+    else calSelect.innerHTML = '<option value="">Seleccionar…</option>';
+  } else calSelect.innerHTML = '<option value="">Seleccionar…</option>';
+}
+
+function confirmCard(id) {
+  if (cardConfirmed[id]) return;
+  const tipo = document.getElementById(`c${id}_tipo_programa`)?.value;
+  const nombres = document.getElementById(`c${id}_nombres`)?.value.trim();
+  const apellidos = document.getElementById(`c${id}_apellidos`)?.value.trim();
+  const rut = document.getElementById(`c${id}_rut`)?.value.trim();
+  const calidad = document.getElementById(`c${id}_calidad`)?.value;
+  const estatuto = document.getElementById(`c${id}_estatuto`)?.value;
+  const funcion = document.getElementById(`c${id}_funcion`)?.value;
+  if (!tipo || !nombres || !apellidos || !rut || !calidad || !estatuto || !funcion) {
+    showToast('⚠️ Complete todos los campos obligatorios (*)', 'error');
+    return;
+  }
+  cardConfirmed[id] = true;
+  const card = document.getElementById(`card-${id}`);
+  card.classList.add('confirmed');
+  card.querySelectorAll('input, select, textarea').forEach(f => f.disabled = true);
+  const btn = document.getElementById(`confirm-btn-${id}`);
+  if (btn) { btn.innerHTML = '✓ Confirmado'; btn.classList.add('confirmed'); btn.disabled = true; }
+  updateCardUI();
+  showToast('✅ Incorporación confirmada', 'success');
+}
+
+function addCard() {
+  cardCount++;
+  const id = cardCount;
+  cardIds.push(id);
+  cardConfirmed[id] = false;
+  const empty = document.getElementById('empty-card');
+  if (empty) empty.remove();
+  const div = document.createElement('div');
+  div.className = 'inc-card';
+  div.id = 'card-' + id;
+  div.innerHTML = `<div class="inc-card-header"><div class="inc-card-num">#${id}</div><div class="inc-card-label">Incorporación N°${id}</div><div class="card-buttons"><button class="btn-confirm-card" id="confirm-btn-${id}" onclick="confirmCard(${id})">✓ Confirmar</button><button class="btn-del-card" onclick="removeCard(${id})">✕ Eliminar</button></div></div><div class="inc-card-body"><div class="g3"><div class="field"><label>Tipo de Programa<span class="req">*</span></label><select id="c${id}_tipo_programa" data-inc-tip="inc_tipo_programa" onchange="updateEstatutoAndCalidad(${id})"><option value="">Seleccionar…</option>${selOpts(TIPO_PROGRAMA)}</select></div><div class="field"><label>Nombres<span class="req">*</span></label><input type="text" id="c${id}_nombres" data-inc-tip="inc_nombres"/></div><div class="field"><label>Apellidos<span class="req">*</span></label><input type="text" id="c${id}_apellidos" data-inc-tip="inc_apellidos"/></div></div><div class="g3"><div class="field"><label>RUT<span class="req">*</span></label><input type="text" id="c${id}_rut" placeholder="12.345.678-9" data-inc-tip="inc_rut" oninput="fmtRut(this)" maxlength="12"/></div><div class="field"><label>Estatuto<span class="req">*</span></label><select id="c${id}_estatuto" data-inc-tip="inc_estatuto" onchange="updateCalidadByEstatuto(${id})"><option value="">Primero seleccione Tipo</option></select></div><div class="field"><label>Calidad jurídica<span class="req">*</span></label><select id="c${id}_calidad" data-inc-tip="inc_calidad"><option value="">Primero seleccione Tipo</option></select></div></div><div class="g3"><div class="field"><label>Función<span class="req">*</span></label><select id="c${id}_funcion" data-inc-tip="inc_funcion"><option value="">Seleccionar…</option>${selOpts(FUNCIONES)}</select></div><div class="field"><label>Horas</label><input type="number" id="c${id}_horas" min="0" max="44" data-inc-tip="inc_horas"/></div><div class="field"><label>Inicio</label><input type="date" id="c${id}_inicio" data-inc-tip="inc_inicio"/></div></div><div class="g3"><div class="field"><label>Término</label><input type="date" id="c${id}_termino" data-inc-tip="inc_termino"/></div><div class="field" style="grid-column: span 2;"><label>Justificación ORD 2938</label><select id="c${id}_ord" data-inc-tip="inc_ord" style="width:100%"><option value="">Seleccionar...</option>${selOpts(JUSTIFICACION_ORD)}</select></div></div></div>`;
+  document.getElementById('inc-cards').appendChild(div);
+  div.querySelectorAll('[data-inc-tip]').forEach(el => {
+    el.addEventListener('focus', () => showTip(el.getAttribute('data-inc-tip')));
+    el.addEventListener('click', () => showTip(el.getAttribute('data-inc-tip')));
+  });
+  updateCardUI();
+  setTimeout(() => div.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+}
+
+function removeCard(id) {
+  document.getElementById('card-' + id)?.remove();
+  const idx = cardIds.indexOf(id);
+  if (idx > -1) cardIds.splice(idx, 1);
+  delete cardConfirmed[id];
+  checkEmptyState();
+  updateCardUI();
+}
+
+function removeLastCard() { if (cardIds.length) removeCard(cardIds[cardIds.length - 1]); }
+
+function checkEmptyState() {
+  if (cardIds.length === 0 && !document.getElementById('empty-card')) {
+    const div = document.createElement('div');
+    div.className = 'empty-state-card';
+    div.id = 'empty-card';
+    div.innerHTML = '<span class="empty-icon">📋</span>No hay incorporaciones registradas aún.<br>Haga clic en <strong>+ Agregar incorporación</strong> para comenzar.';
+    document.getElementById('inc-cards').appendChild(div);
+  }
+}
+
+function updateCardUI() {
+  const count = cardIds.length;
+  const confirmedCount = cardIds.filter(id => cardConfirmed[id]).length;
+  const ctr = document.getElementById('inc-counter');
+  ctr.style.display = count > 0 ? 'flex' : 'none';
+  document.getElementById('inc-count').innerHTML = `${count} (${confirmedCount} confirmada${confirmedCount !== 1 ? 's' : ''})`;
+  document.getElementById('btn-remove-last').disabled = (count === 0);
+}
+
+function fmtRut(el) {
+  let v = el.value.replace(/[^0-9kK]/g, '');
+  if (v.length > 1) {
+    const dv = v.slice(-1).toUpperCase();
+    let num = v.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    el.value = num + '-' + dv;
+  } else el.value = v;
+}
+
+function getIncData() {
+  return cardIds.map(id => ({
+    tipo_programa: document.getElementById(`c${id}_tipo_programa`)?.value || '',
+    nombres: document.getElementById(`c${id}_nombres`)?.value.trim() || '',
+    apellidos: document.getElementById(`c${id}_apellidos`)?.value.trim() || '',
+    rut: document.getElementById(`c${id}_rut`)?.value.trim() || '',
+    calidad_juridica: document.getElementById(`c${id}_calidad`)?.value || '',
+    estatuto: document.getElementById(`c${id}_estatuto`)?.value || '',
+    funcion: document.getElementById(`c${id}_funcion`)?.value || '',
+    horas_contratadas: document.getElementById(`c${id}_horas`)?.value || '',
+    inicio_contrato: document.getElementById(`c${id}_inicio`)?.value || '',
+    termino_contrato: document.getElementById(`c${id}_termino`)?.value || '',
+    justificacion_ord: document.getElementById(`c${id}_ord`)?.value || '',
+    confirmada: cardConfirmed[id] || false
+  }));
+}
+
+// ============================================
+// RESUMEN LEGAL
+// ============================================
+function updateResumenLegal() {
+  const slep = document.getElementById('slep').value || 'No seleccionado';
+  const responsable = document.getElementById('responsable').value || 'No especificado';
+  const email = document.getElementById('resp-email').value || 'No especificado';
+  const fecha = document.getElementById('fecha-reporte').value;
+  const fechaFormateada = fecha ? new Date(fecha + 'T12:00:00').toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric' }) : 'No especificada';
+  const d1 = parseInt(document.getElementById('horas_profesionales')?.value) || 0;
+  const d2 = parseInt(document.getElementById('asistentes_educacion')?.value) || 0;
+  const d3 = parseInt(document.getElementById('educadoras_parvulos')?.value) || 0;
+  const d4 = parseInt(document.getElementById('tecnicos_parvularia')?.value) || 0;
+  const d5 = parseInt(document.getElementById('otros_asistentes')?.value) || 0;
+  const totalAsistentes = d2 + d3 + d4 + d5;
+  const ajuste = document.getElementById('medidas_ajustes')?.value?.trim() || 'No se han registrado medidas de ajustes.';
+  const incData = getIncData();
+  const fechaEmision = new Date().toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  let incTableRows = '';
+  if (incData.length === 0) incTableRows = '<tr><td colspan="7" style="text-align:center;padding:2rem;">No hay incorporaciones registradas</td>';
+  else incData.forEach((inc, idx) => { incTableRows += `<tr><td style="text-align:center">${idx + 1}</td><td>${inc.tipo_programa || '—'}</td><td><strong>${inc.nombres} ${inc.apellidos}</strong><br><span style="font-family:monospace;font-size:0.65rem;">${inc.rut || '—'}</span></td><td>${inc.funcion || '—'}</td><td>${inc.calidad_juridica || '—'}</td><td>${inc.estatuto || '—'}</td><td style="text-align:center">${inc.horas_contratadas || '—'}</td>`; });
+  document.getElementById('resumen-legal').innerHTML = `<div class="report-header"><h2>📄 INFORME DE DOTACIÓN EFECTIVA Y NUEVAS INCORPORACIONES</h2><p>Circular 30 — Subsecretaría de Educación</p><div class="report-badge">SLEP-${new Date().getFullYear()}-${Math.floor(Math.random() * 1000)}</div></div><div class="report-section"><div class="report-section-title"><h3>1. IDENTIFICACIÓN</h3></div><div class="info-grid"><div class="info-item"><div class="info-label">SLEP</div><div class="info-value"><strong>${slep}</strong></div></div><div class="info-item"><div class="info-label">Responsable</div><div class="info-value">${responsable}</div></div><div class="info-item"><div class="info-label">Email</div><div class="info-value">${email}</div></div><div class="info-item"><div class="info-label">Fecha Reporte</div><div class="info-value">${fechaFormateada}</div></div></div></div><div class="report-section"><div class="report-section-title"><h3>2. DOTACIÓN EFECTIVA</h3></div><div class="dotacion-stats"><div class="stat-card"><div class="stat-number">${d1.toLocaleString()}</div><div class="stat-label">Horas Profesionales</div></div><div class="stat-card"><div class="stat-number">${d2.toLocaleString()}</div><div class="stat-label">Asistentes</div></div><div class="stat-card"><div class="stat-number">${d3.toLocaleString()}</div><div class="stat-label">Educadoras</div></div><div class="stat-card"><div class="stat-number">${d4.toLocaleString()}</div><div class="stat-label">Técnicos</div></div><div class="stat-card"><div class="stat-number">${d5.toLocaleString()}</div><div class="stat-label">Otros Asistentes</div></div></div><div style="background:var(--navy-lt);border-radius:12px;padding:1rem;text-align:center;margin-top:1rem"><div style="font-size:0.7rem;">TOTAL ASISTENTES</div><div style="font-size:1.8rem;font-weight:700;color:var(--navy)">${totalAsistentes.toLocaleString()}</div></div></div><div class="report-section"><div class="report-section-title"><h3>3. MEDIDAS DE AJUSTES</h3></div><div class="ajuste-box"><div class="ajuste-text">${ajuste.replace(/\n/g, '<br>')}</div></div></div><div class="report-section"><div class="report-section-title"><h3>4. NUEVAS INCORPORACIONES</h3></div><div style="margin-bottom:0.75rem;display:flex;gap:0.5rem"><span style="background:var(--navy-lt);padding:0.25rem 0.75rem;border-radius:20px;">Total: ${incData.length}</span><span style="background:#FEF3C7;padding:0.25rem 0.75rem;border-radius:20px;">${incData.filter(i => i.confirmada).length} confirmadas</span></div><div class="table-wrapper"><table class="incorporaciones-table"><thead><tr><th>#</th><th>Tipo</th><th>Nombre/RUT</th><th>Función</th><th>Calidad</th><th>Estatuto</th><th>Horas</th></tr></thead><tbody>${incTableRows}</tbody></table></div></div><div class="report-footer"><div class="stamp">📅 ${fechaEmision}</div><div class="stamp">✓ Documento oficial Circular 30</div></div>`;
+}
+
+// ============================================
+// PDF Y EXCEL
+// ============================================
+async function generarPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  updateResumenLegal();
+  const slep = document.getElementById('slep').value || 'SLEP no seleccionado';
+  const responsable = document.getElementById('responsable').value || 'No especificado';
+  const email = document.getElementById('resp-email').value || 'No especificado';
+  const fechaReporte = document.getElementById('fecha-reporte').value;
+  const fechaFormateada = fechaReporte ? new Date(fechaReporte + 'T12:00:00').toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric' }) : 'No especificada';
+  const fechaEmision = new Date().toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const d1 = parseInt(document.getElementById('horas_profesionales')?.value) || 0;
+  const d2 = parseInt(document.getElementById('asistentes_educacion')?.value) || 0;
+  const d3 = parseInt(document.getElementById('educadoras_parvulos')?.value) || 0;
+  const d4 = parseInt(document.getElementById('tecnicos_parvularia')?.value) || 0;
+  const d5 = parseInt(document.getElementById('otros_asistentes')?.value) || 0;
+  const totalAsistentes = d2 + d3 + d4 + d5;
+  const ajuste = document.getElementById('medidas_ajustes')?.value?.trim() || 'Sin medidas de ajuste ingresadas.';
+  const incData = getIncData();
+  doc.setFontSize(22); doc.setFont('helvetica', 'bold'); doc.setTextColor(27, 58, 107); doc.text('Certificado de envío en plazo', 105, 25, { align: 'center' });
+  doc.setFontSize(10); doc.setFont('helvetica', 'normal'); doc.setTextColor(100, 116, 139); doc.text('Circular 30 - Dotación Efectiva y Nuevas Incorporaciones', 105, 33, { align: 'center' });
+  doc.line(20, 38, 190, 38);
+  doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(27, 58, 107); doc.text('Información del Servicio Local', 20, 48);
+  doc.setFontSize(10); doc.setFont('helvetica', 'normal'); doc.setTextColor(30, 41, 59);
+  doc.text(`SLEP: ${slep}`, 20, 56); doc.text(`Responsable: ${responsable}`, 20, 63); doc.text(`Email: ${email}`, 20, 70); doc.text(`Fecha de reporte: ${fechaFormateada}`, 20, 77);
+  doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(27, 58, 107); doc.text('Resumen de Dotación Efectiva', 20, 90);
+  doc.autoTable({ startY: 94, head: [['Concepto', 'Valor']], body: [['Horas Profesionales (Ley 19.070)', d1.toString()], ['Asistentes de la Educación', d2.toString()], ['Educadoras de Párvulos', d3.toString()], ['Técnicos en Educación Parvularia', d4.toString()], ['Otros Asistentes', d5.toString()], ['Total Asistentes', totalAsistentes.toString()], ['Total Nuevas Incorporaciones', incData.length.toString()]], theme: 'striped', headStyles: { fillColor: [27, 58, 107], textColor: 255 }, margin: { left: 20 }, tableWidth: 170 });
+  let finalY = doc.lastAutoTable.finalY + 8;
+  doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(27, 58, 107); doc.text('Medidas de Ajustes', 20, finalY); finalY += 6;
+  doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.setTextColor(71, 85, 105);
+  const splitAjuste = doc.splitTextToSize(ajuste, 170); doc.text(splitAjuste, 20, finalY); finalY += (splitAjuste.length * 5) + 8;
+  if (incData.length > 0) {
+    if (finalY > 240) { doc.addPage(); finalY = 20; }
+    doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(27, 58, 107); doc.text('Nuevas Incorporaciones', 20, finalY); finalY += 6;
+    const incBody = incData.map((inc, idx) => [(idx + 1).toString(), inc.tipo_programa || '—', `${inc.nombres} ${inc.apellidos}`, inc.rut || '—', inc.funcion || '—', inc.calidad_juridica || '—', inc.estatuto || '—', inc.horas_contratadas || '—']);
+    doc.autoTable({ startY: finalY, head: [['#', 'Tipo', 'Nombre', 'RUT', 'Función', 'Calidad', 'Estatuto', 'Horas']], body: incBody, theme: 'striped', headStyles: { fillColor: [27, 58, 107], textColor: 255, fontSize: 7 }, bodyStyles: { fontSize: 6.5 }, margin: { left: 20 }, tableWidth: 170, columnStyles: { 0: { cellWidth: 6 }, 1: { cellWidth: 16 }, 2: { cellWidth: 22 }, 3: { cellWidth: 16 }, 4: { cellWidth: 20 }, 5: { cellWidth: 18 }, 6: { cellWidth: 22 }, 7: { cellWidth: 10 } } });
+    finalY = doc.lastAutoTable.finalY + 8;
+  }
+  if (finalY > 260) { doc.addPage(); finalY = 20; }
+  doc.line(20, finalY, 190, finalY); finalY += 5;
+  doc.setFontSize(8); doc.setFont('helvetica', 'italic'); doc.setTextColor(100, 116, 139);
+  doc.text('Este documento certifica que la información ha sido registrada y guardada.', 105, finalY, { align: 'center' }); finalY += 4;
+  doc.text(`Documento generado el ${fechaEmision}`, 105, finalY, { align: 'center' }); finalY += 4;
+  doc.text('Ministerio de Educación - Subsecretaría de Educación', 105, finalY, { align: 'center' });
+  doc.save(`Certificado_${slep.replace(/[^a-zA-Z0-9]/g, '_')}_${fechaReporte || 'fecha'}.pdf`);
+}
+
+function descargarExcel() {
+  const rows = getIncData();
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet([['FORMULARIO CIRCULAR 30'], [], ['IDENTIFICACIÓN'], ['Ministerio', 'Ministerio de Educación'], ['Subsecretaría', 'Subsecretaría de Educación'], ['SLEP', document.getElementById('slep').value], ['Responsable', document.getElementById('responsable').value], ['Email', document.getElementById('resp-email').value], ['Fecha', document.getElementById('fecha-reporte').value], [], ['DOTACIÓN EFECTIVA'], ['Campo', 'Valor'], ['Horas Profesionales', document.getElementById('horas_profesionales')?.value || '0'], ['Asistentes Educación', document.getElementById('asistentes_educacion')?.value || '0'], ['Educadoras Párvulos', document.getElementById('educadoras_parvulos')?.value || '0'], ['Técnicos Parvularia', document.getElementById('tecnicos_parvularia')?.value || '0'], ['Otros Asistentes', document.getElementById('otros_asistentes')?.value || '0'], ['Medidas Ajustes', document.getElementById('medidas_ajustes')?.value || ''], [], ['TOTAL INCORPORACIONES', rows.length]]);
+  ws1['!cols'] = [{ wch: 25 }, { wch: 40 }];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Identificacion y Dotacion');
+  const h2 = ['N°', 'Tipo Programa', 'Nombres', 'Apellidos', 'RUT', 'Calidad Jurídica', 'Estatuto', 'Función', 'Horas', 'Inicio', 'Término', 'Justificación ORD 2938', 'Confirmada'];
+  const d2 = rows.map((r, i) => [i + 1, r.tipo_programa, r.nombres, r.apellidos, r.rut, r.calidad_juridica, r.estatuto, r.funcion, r.horas_contratadas, r.inicio_contrato, r.termino_contrato, r.justificacion_ord, r.confirmada ? 'Sí' : 'No']);
+  const ws2 = XLSX.utils.aoa_to_sheet([h2, ...d2]);
+  XLSX.utils.book_append_sheet(wb, ws2, 'Incorporaciones');
+  XLSX.writeFile(wb, `Circular30_${(document.getElementById('slep').value || 'SLEP').replace(/[^a-zA-Z0-9]/g, '_')}_${document.getElementById('fecha-reporte').value || 'fecha'}.xlsx`);
+}
+</script>
+</body>
+</html>
